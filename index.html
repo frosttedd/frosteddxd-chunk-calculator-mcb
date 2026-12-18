@@ -2,301 +2,272 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#080e19">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172f4a">
+  <meta name="description" content="Calculate Minecraft Bedrock Edition chunk borders and generate a chunk-highlighting command.">
 
-  <title>Chunk Calculator | FrosteddXD</title>
+  <title>Chunk Calculator — FrosteddXD</title>
 
-  <meta
-    name="description"
-    content="Calculate Minecraft Bedrock chunk coordinates, visualize chunk positions, and generate highlighting commands."
-  >
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-  <link rel="icon" href="./assets/skin-head.png" type="image/png">
-  <link rel="stylesheet" href="./style.css">
-  <script src="./script.js" defer></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
 </head>
 
 <body>
-  <div class="background-glow"></div>
 
-  <header class="topbar">
-    <a href="https://frosteddxd.carrd.co/" class="brand">
-      <img
-        src="./assets/skin-head.png"
-        alt="FrosteddXD Minecraft skin"
-        class="brand-avatar"
-      >
+<a class="skip-link" href="#calculator">Skip to calculator</a>
 
-      <div class="brand-copy">
-        <span class="brand-name">FrosteddXD</span>
-        <span class="brand-subtitle">CHUNK CALCULATOR</span>
+<header class="topbar">
+  <a class="brand" href="https://frosteddxd.carrd.co/" aria-label="FrosteddXD portfolio">
+    <span class="brand-mark">
+      <img src="skin-head.png" alt="FrosteddXD Minecraft skin head">
+    </span>
+
+    <span class="brand-name">
+      FrosteddXD
+      <small>TOOLS / 001</small>
+    </span>
+  </a>
+
+  <a class="portfolio-link" href="https://frosteddxd.carrd.co/">
+    Portfolio
+    <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+  </a>
+</header>
+
+<main>
+
+  <section class="hero">
+    <div class="eyebrow">
+      <span></span>
+      MINECRAFT BEDROCK EDITION · UTILITY
+    </div>
+
+    <h1>
+      Find your<br>
+      <em>chunk borders.</em>
+    </h1>
+
+    <p class="intro">
+      Enter your in-game coordinates to map the 16 × 16 chunk you're
+      standing in and generate a ready-to-use highlighting command.
+    </p>
+
+    <div class="hero-meta">
+      <span><i class="fa-solid fa-border-all"></i> 16 × 16 blocks</span>
+      <span><i class="fa-solid fa-calculator"></i> Floor-based coordinates</span>
+      <span><i class="fa-brands fa-microsoft"></i> Bedrock focused</span>
+    </div>
+  </section>
+
+  <section class="workspace" id="calculator">
+
+    <div class="input-panel">
+
+      <div class="panel-heading">
+        <div>
+          <p class="kicker">01 / INPUT</p>
+          <h2>Player coordinates</h2>
+        </div>
+        <span class="step">A</span>
       </div>
-    </a>
 
-    <nav class="header-actions">
-      <a href="https://frosteddxd.carrd.co/" class="nav-link">
-        Portfolio
-      </a>
-
-      <a
-        href="https://github.com/"
-        class="nav-link"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        GitHub ↗
-      </a>
-    </nav>
-  </header>
-
-  <main class="container">
-    <section class="hero">
-      <div class="eyebrow">
-        <span class="status-dot"></span>
-        MINECRAFT BEDROCK UTILITY
-      </div>
-
-      <h1>
-        Chunk <span>Calculator.</span>
-      </h1>
-
-      <p class="hero-description">
-        Calculate chunk coordinates, inspect your position,
-        and generate commands to highlight your selected chunk.
+      <p class="muted">
+        Use the XYZ values shown by "Show Coordinates" in Minecraft.
       </p>
-    </section>
 
-    <section class="calculator-grid">
+      <form id="chunkForm" novalidate>
 
-      <!-- Coordinate input -->
-      <section class="panel input-panel">
-        <div class="panel-header">
-          <div>
-            <span class="section-label">01 / INPUT</span>
-            <h2>World Coordinates</h2>
-          </div>
+        <div class="coord-fields">
 
-          <span class="panel-icon">⌖</span>
+          <label>
+            X
+            <input id="xCoord" name="x" type="number" step="1"
+              inputmode="numeric" placeholder="e.g. -23" required>
+          </label>
+
+          <label>
+            Y
+            <input id="yCoord" name="y" type="number" step="1"
+              inputmode="numeric" placeholder="e.g. 64" required>
+          </label>
+
+          <label>
+            Z
+            <input id="zCoord" name="z" type="number" step="1"
+              inputmode="numeric" placeholder="e.g. 41" required>
+          </label>
+
         </div>
 
-        <form id="coordinate-form">
-          <div class="coordinate-fields">
-            <label class="coordinate-field">
-              <span class="axis axis-x">X</span>
-              <span class="field-title">X Coordinate</span>
-              <input
-                id="x-coordinate"
-                type="number"
-                step="1"
-                value="0"
-                required
-                autocomplete="off"
-              >
-            </label>
+        <p class="field-hint">
+          <i class="fa-solid fa-circle-info"></i>
+          Negative coordinates are supported. Decimals are not accepted.
+        </p>
 
-            <label class="coordinate-field">
-              <span class="axis axis-y">Y</span>
-              <span class="field-title">Y Coordinate</span>
-              <input
-                id="y-coordinate"
-                type="number"
-                step="1"
-                value="64"
-                required
-                autocomplete="off"
-              >
-            </label>
+        <div class="form-actions">
+          <button class="primary" type="submit">
+            Calculate chunk
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
 
-            <label class="coordinate-field">
-              <span class="axis axis-z">Z</span>
-              <span class="field-title">Z Coordinate</span>
-              <input
-                id="z-coordinate"
-                type="number"
-                step="1"
-                value="0"
-                required
-                autocomplete="off"
-              >
-            </label>
-          </div>
-
-          <p id="input-error" class="input-error" role="alert"></p>
-
-          <div class="form-actions">
-            <button type="submit" class="button button-primary">
-              Calculate Chunks
-            </button>
-
-            <button type="button" id="reset-button" class="button button-ghost">
-              Reset
-            </button>
-          </div>
-        </form>
-      </section>
-
-      <!-- Results -->
-      <section class="panel result-panel">
-        <div class="panel-header">
-          <div>
-            <span class="section-label">02 / RESULTS</span>
-            <h2>Chunk Information</h2>
-          </div>
-
-          <span class="panel-icon">▦</span>
+          <button class="reset" type="reset">Clear</button>
         </div>
 
-        <div class="result-grid">
-          <article class="result-card">
-            <span class="result-label">CHUNK X</span>
-            <strong id="chunk-x">0</strong>
-            <button class="copy-button" data-copy="chunk-x">
-              Copy
-            </button>
-          </article>
+        <p class="error" id="error" role="alert" aria-live="polite"></p>
 
-          <article class="result-card">
-            <span class="result-label">CHUNK Z</span>
-            <strong id="chunk-z">0</strong>
-            <button class="copy-button" data-copy="chunk-z">
-              Copy
-            </button>
-          </article>
+      </form>
 
-          <article class="result-card">
-            <span class="result-label">LOCAL X</span>
-            <strong id="local-x">0</strong>
-            <button class="copy-button" data-copy="local-x">
-              Copy
-            </button>
-          </article>
+      <div class="example">
+        <span>TRY AN EXAMPLE</span>
+        <button type="button" id="example">X −1 Y 64 Z −17</button>
+      </div>
 
-          <article class="result-card">
-            <span class="result-label">LOCAL Z</span>
-            <strong id="local-z">0</strong>
-            <button class="copy-button" data-copy="local-z">
-              Copy
-            </button>
-          </article>
-        </div>
+    </div>
 
-        <div class="result-summary">
-          <span>CHUNK POSITION</span>
-          <strong id="chunk-position">0, 0</strong>
-        </div>
-      </section>
-    </section>
+    <div class="visual-panel">
 
-    <!-- Visualization -->
-    <section class="panel visualization-panel">
-      <div class="panel-header">
+      <div class="panel-heading">
         <div>
-          <span class="section-label">03 / VISUALIZATION</span>
-          <h2>Chunk Map</h2>
-          <p class="panel-description">
-            Your position within the selected 16 × 16 chunk.
-          </p>
+          <p class="kicker">02 / VISUALIZATION</p>
+          <h2>Chunk footprint</h2>
         </div>
-
-        <div class="map-legend">
-          <span><i class="legend-player"></i> Player</span>
-          <span><i class="legend-reference"></i> Reference</span>
-        </div>
+        <span class="dimension">16 × 16</span>
       </div>
 
-      <div class="map-layout">
-        <div class="map-wrapper">
-          <div class="map-axis-label map-axis-top">X AXIS →</div>
+      <div class="grid-wrap">
 
-          <div class="map-main">
-            <div class="map-axis-side">Z AXIS ↓</div>
-            <div
-              id="chunk-map"
-              class="chunk-map"
-              role="img"
-              aria-label="Sixteen by sixteen chunk position map"
-            ></div>
-          </div>
+        <div class="axis axis-top">X →</div>
+        <div class="axis axis-side">Z ↓</div>
 
-          <div class="map-coordinate">
-            CHUNK: <strong id="map-chunk-label">0, 0</strong>
-          </div>
+        <div class="chunk-grid" id="chunkGrid"
+          aria-label="16 by 16 chunk grid">
+          <span class="grid-placeholder">
+            Calculate to preview<br>your chunk
+          </span>
         </div>
 
-        <aside class="map-details">
-          <div class="detail-block">
-            <span>PLAYER POSITION</span>
-            <strong id="player-position">0, 0</strong>
-          </div>
-
-          <div class="detail-block">
-            <span>CHUNK SIZE</span>
-            <strong>16 × 16</strong>
-          </div>
-
-          <div class="detail-block">
-            <span>WORLD ORIGIN</span>
-            <strong id="chunk-origin">0, 0</strong>
-          </div>
-
-          <div class="detail-block">
-            <span>CHUNK END</span>
-            <strong id="chunk-end">15, 15</strong>
-          </div>
-        </aside>
       </div>
-    </section>
 
-    <!-- Command generator -->
-    <section class="panel command-panel">
-      <div class="panel-header">
+      <div class="grid-legend">
+        <span><i class="legend-dot player"></i> Player position</span>
+        <span><i class="legend-dot border"></i> Chunk boundary</span>
+      </div>
+
+    </div>
+
+  </section>
+
+  <section class="results" id="results" hidden>
+
+    <div class="section-title">
+      <div>
+        <p class="kicker">03 / RESULTS</p>
+        <h2>Your chunk, mapped.</h2>
+      </div>
+
+      <span class="result-tag">
+        <i class="fa-solid fa-check"></i> CALCULATED
+      </span>
+    </div>
+
+    <div class="stats">
+
+      <div>
+        <span>Chunk X</span>
+        <strong id="chunkX">—</strong>
+      </div>
+
+      <div>
+        <span>Chunk Z</span>
+        <strong id="chunkZ">—</strong>
+      </div>
+
+      <div>
+        <span>Player block</span>
+        <strong id="localPos">—</strong>
+      </div>
+
+      <div>
+        <span>Chunk size</span>
+        <strong>16 × 16</strong>
+      </div>
+
+    </div>
+
+    <div class="table-panel">
+
+      <div class="table-head">
         <div>
-          <span class="section-label">04 / COMMAND GENERATOR</span>
-          <h2>Chunk Highlighter</h2>
-          <p class="panel-description">
-            Generate a Minecraft Bedrock command that highlights
-            the selected chunk using emerald blocks.
-          </p>
+          <p class="kicker">BOUNDARY COORDINATES</p>
+          <h3>Chunk reference points</h3>
         </div>
-      </div>
 
-      <div class="command-box">
-        <code id="fill-command">
-          /fill 0 64 0 15 64 15 minecraft:emerald_block
-        </code>
-
-        <button id="copy-command" class="button button-primary">
-          Copy Command
+        <button class="small-copy" id="copyTable" type="button">
+          <i class="fa-regular fa-copy"></i>
+          Copy coordinates
         </button>
       </div>
 
-      <p class="command-note">
-        This command replaces blocks at the selected Y level.
-        Use it carefully in your world.
-      </p>
-    </section>
-
-    <section class="information">
-      <div class="information-icon">i</div>
-
-      <div>
-        <strong>How chunk coordinates work</strong>
-
-        <p>
-          Minecraft Bedrock chunks are 16 blocks wide and 16 blocks long.
-          Chunk coordinates use floor division, including for negative
-          world coordinates.
-        </p>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Border</th>
+              <th>X coordinate</th>
+              <th>Z coordinate</th>
+            </tr>
+          </thead>
+          <tbody id="coordinateRows"></tbody>
+        </table>
       </div>
-    </section>
 
-    <footer class="footer">
-      <span>© 2026 FrosteddXD</span>
-      <span>Built for Minecraft Bedrock Edition</span>
-    </footer>
-  </main>
+    </div>
 
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <div class="command-panel">
+
+      <div class="table-head">
+        <div>
+          <p class="kicker">04 / IN-GAME COMMAND</p>
+          <h3>Chunk highlighter</h3>
+        </div>
+        <span class="command-chip">BEDROCK</span>
+      </div>
+
+      <p class="muted">
+        Paste this command into chat with cheats enabled. It fills the
+        selected chunk at your entered Y level with emerald blocks.
+      </p>
+
+      <pre><code id="command"></code></pre>
+
+      <button class="primary copy-command" id="copyCommand" type="button">
+        <i class="fa-regular fa-copy"></i>
+        Copy command
+      </button>
+
+      <p class="copy-status" id="copyStatus" aria-live="polite"></p>
+
+    </div>
+
+  </section>
+
+</main>
+
+<footer>
+  <span>FrosteddXD <b>·</b> Chunk Calculator</span>
+
+  <a href="https://frosteddxd.carrd.co/">
+    Built with intention
+    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+  </a>
+</footer>
+
 </body>
 </html>
