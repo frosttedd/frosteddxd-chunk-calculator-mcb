@@ -1,258 +1,222 @@
-"use strict";
+const form = document.getElementById("chunkForm");
 
-const CHUNK_SIZE = 16;
-const DEFAULTS = { x: 0, y: 64, z: 0 };
-
-const elements = {
-  form: document.getElementById("coordinate-form"),
-  x: document.getElementById("x-coordinate"),
-  y: document.getElementById("y-coordinate"),
-  z: document.getElementById("z-coordinate"),
-  error: document.getElementById("input-error"),
-  reset: document.getElementById("reset-button"),
-
-  chunkX: document.getElementById("chunk-x"),
-  chunkZ: document.getElementById("chunk-z"),
-  localX: document.getElementById("local-x"),
-  localZ: document.getElementById("local-z"),
-  chunkPosition: document.getElementById("chunk-position"),
-
-  map: document.getElementById("chunk-map"),
-  mapLabel: document.getElementById("map-chunk-label"),
-  playerPosition: document.getElementById("player-position"),
-  chunkOrigin: document.getElementById("chunk-origin"),
-  chunkEnd: document.getElementById("chunk-end"),
-
-  command: document.getElementById("fill-command"),
-  copyCommand: document.getElementById("copy-command"),
-  toast: document.getElementById("toast")
+const fields = {
+  x: document.getElementById("xCoord"),
+  y: document.getElementById("yCoord"),
+  z: document.getElementById("zCoord")
 };
 
-let currentResult = null;
-let toastTimeout = null;
+const error = document.getElementById("error");
+const results = document.getElementById("results");
+const grid = document.getElementById("chunkGrid");
 
-function floorDiv(value, divisor) {
-  return Math.floor(value / divisor);
-}
+let latest = null;
 
-function positiveModulo(value, divisor) {
-  return ((value % divisor) + divisor) % divisor;
-}
+function calculate(event) {
+  if (event) event.preventDefault();
 
-function calculateChunk(x, y, z) {
-  const chunkX = floorDiv(x, CHUNK_SIZE);
-  const chunkZ = floorDiv(z, CHUNK_SIZE);
+  error.textContent = "";
 
-  const localX = positiveModulo(x, CHUNK_SIZE);
-  const localZ = positiveModulo(z, CHUNK_SIZE);
+  const values = {
+    x: fields.x.value.trim(),
+    y: fields.y.value.trim(),
+    z: fields.z.value.trim()
+  };
 
-  const originX = chunkX * CHUNK_SIZE;
-  const originZ = chunkZ * CHUNK_SIZE;
+  // Validate whole numbers, including negative coordinates.
+  for (const [axis, value] of Object.entries(values)) {
+    if (!/^-?\d+$/.test(value) || !Number.isSafeInteger(Number(value))) {
+      error.textContent =
+        `Enter a valid whole-number ${axis.toUpperCase()} coordinate.`;
 
-  return {
+      fields[axis].focus();
+      return;
+    }
+  }
+
+  const x = Number(values.x);
+  const y = Number(values.y);
+  const z = Number(values.z);
+
+  // Floor-based chunk calculation handles negative coordinates.
+  const chunkX = Math.floor(x / 16);
+  const chunkZ = Math.floor(z / 16);
+
+  const startX = chunkX * 16;
+  const startZ = chunkZ * 16;
+
+  const endX = startX + 15;
+  const endZ = startZ + 15;
+
+  const data = {
     x,
     y,
     z,
     chunkX,
     chunkZ,
-    localX,
-    localZ,
-    originX,
-    originZ,
-    endX: originX + CHUNK_SIZE - 1,
-    endZ: originZ + CHUNK_SIZE - 1
+    startX,
+    startZ,
+    endX,
+    endZ,
+    centerX: startX + 8,
+    centerZ: startZ + 8,
+    localX: x - startX,
+    localZ: z - startZ
   };
-}
 
-function readCoordinates() {
-  const fields = [
-    { element: elements.x, name: "X" },
-    { element: elements.y, name: "Y" },
-    { element: elements.z, name: "Z" }
+  latest = data;
+
+  // Update summary statistics.
+  document.getElementById("chunkX").textContent = chunkX;
+  document.getElementById("chunkZ").textContent = chunkZ;
+
+  document.getElementById("localPos").textContent =
+    `${data.localX}, ${data.localZ}`;
+
+  // Generate reference coordinates.
+  const rows = [
+    ["North", startX, startZ],
+    ["South", startX, endZ],
+    ["West", startX, startZ],
+    ["East", endX, startZ],
+    ["Center", data.centerX, data.centerZ]
   ];
 
-  const values = {};
+  document.getElementById("coordinateRows").innerHTML =
+    rows.map(row => `
+      <tr>
+        <td>${row[0]}</td>
+        <td>${row[1]}</td>
+        <td>${row[2]}</td>
+      </tr>
+    `).join("");
 
-  for (const field of fields) {
-    const raw = field.element.value.trim();
+  // Generate Bedrock highlighting command.
+  document.getElementById("command").textContent =
+    `/fill ${startX} ${y} ${startZ} ${endX} ${y} ${endZ} minecraft:emerald_block`;
 
-    if (raw === "") {
-      throw new Error(`${field.name} coordinate is required.`);
-    }
+  // Draw the 16 x 16 chunk.
+  grid.innerHTML = "";
 
-    const number = Number(raw);
+  for (let row = 0; row < 16; row++) {
+    for (let col = 0; col < 16; col++) {
+      const cell = document.createElement("span");
 
-    if (!Number.isSafeInteger(number)) {
-      throw new Error(
-        `${field.name} coordinate must be a valid whole number.`
-      );
-    }
+      cell.className = "cell";
 
-    values[field.name.toLowerCase()] = number;
-  }
+      const playerRow = 15 - data.localZ;
+      const playerCol = data.localX;
 
-  return values;
-}
-
-function renderMap(result) {
-  elements.map.replaceChildren();
-
-  for (let z = 0; z < CHUNK_SIZE; z++) {
-    for (let x = 0; x < CHUNK_SIZE; x++) {
-      const cell = document.createElement("div");
-
-      cell.className = "chunk-cell";
-      cell.setAttribute("aria-hidden", "true");
-
-      if (x === 0 || x === 15 || z === 0 || z === 15) {
-        cell.classList.add("reference");
+      if (row === playerRow && col === playerCol) {
+        cell.classList.add("player-cell");
+        cell.setAttribute("aria-label", "Player position");
       }
 
-      if (x === result.localX && z === result.localZ) {
-        cell.classList.add("player");
-      }
-
-      elements.map.appendChild(cell);
+      grid.appendChild(cell);
     }
   }
+
+  results.hidden = false;
+
+  results.scrollIntoView({
+    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "auto"
+      : "smooth",
+    block: "start"
+  });
 }
 
-function createFillCommand(result) {
-  return `/fill ${result.originX} ${result.y} ${result.originZ} ${result.endX} ${result.y} ${result.endZ} minecraft:emerald_block`;
-}
+// Form submission.
+form.addEventListener("submit", calculate);
 
-function renderResults(result) {
-  elements.chunkX.textContent = result.chunkX;
-  elements.chunkZ.textContent = result.chunkZ;
+// Clear form and results.
+form.addEventListener("reset", () => {
+  error.textContent = "";
+  results.hidden = true;
+  latest = null;
 
-  elements.localX.textContent = result.localX;
-  elements.localZ.textContent = result.localZ;
+  grid.innerHTML = `
+    <span class="grid-placeholder">
+      Calculate to preview<br>your chunk
+    </span>
+  `;
 
-  elements.chunkPosition.textContent =
-    `${result.chunkX}, ${result.chunkZ}`;
+  document.getElementById("copyStatus").textContent = "";
+});
 
-  elements.mapLabel.textContent =
-    `${result.chunkX}, ${result.chunkZ}`;
+// Example coordinates.
+document.getElementById("example").addEventListener("click", () => {
+  fields.x.value = "-1";
+  fields.y.value = "64";
+  fields.z.value = "-17";
 
-  elements.playerPosition.textContent =
-    `${result.localX}, ${result.localZ}`;
+  calculate();
+});
 
-  elements.chunkOrigin.textContent =
-    `${result.originX}, ${result.originZ}`;
-
-  elements.chunkEnd.textContent =
-    `${result.endX}, ${result.endZ}`;
-
-  elements.command.textContent = createFillCommand(result);
-
-  renderMap(result);
-}
-
-function calculate() {
-  try {
-    const { x, y, z } = readCoordinates();
-    const result = calculateChunk(x, y, z);
-
-    currentResult = result;
-
-    renderResults(result);
-
-    elements.error.textContent = "";
-    return true;
-  } catch (error) {
-    elements.error.textContent =
-      error instanceof Error
-        ? error.message
-        : "Invalid coordinates.";
-
-    return false;
-  }
-}
-
-function showToast(message) {
-  elements.toast.textContent = message;
-  elements.toast.classList.add("visible");
-
-  window.clearTimeout(toastTimeout);
-
-  toastTimeout = window.setTimeout(() => {
-    elements.toast.classList.remove("visible");
-  }, 2000);
-}
-
-async function copyText(text, successMessage) {
+// Clipboard helper with fallback.
+async function copyText(text) {
   try {
     if (navigator.clipboard && window.isSecureContext) {
       await navigator.clipboard.writeText(text);
-    } else {
-      const temporary = document.createElement("textarea");
-
-      temporary.value = text;
-      temporary.style.position = "fixed";
-      temporary.style.opacity = "0";
-
-      document.body.appendChild(temporary);
-      temporary.select();
-
-      const successful = document.execCommand("copy");
-      temporary.remove();
-
-      if (!successful) {
-        throw new Error("Clipboard copy failed.");
-      }
+      return true;
     }
-
-    showToast(successMessage);
-  } catch {
-    showToast("Unable to copy. Please copy manually.");
+  } catch (error) {
+    // Use fallback below.
   }
+
+  const temporary = document.createElement("textarea");
+
+  temporary.value = text;
+  temporary.style.position = "fixed";
+  temporary.style.opacity = "0";
+
+  document.body.appendChild(temporary);
+
+  temporary.select();
+
+  let success = false;
+
+  try {
+    success = document.execCommand("copy");
+  } catch (error) {
+    success = false;
+  }
+
+  temporary.remove();
+
+  return success;
 }
 
-elements.form.addEventListener("submit", event => {
-  event.preventDefault();
-  calculate();
+// Copy command.
+document.getElementById("copyCommand").addEventListener("click", async () => {
+  if (!latest) return;
+
+  const command = document.getElementById("command").textContent;
+  const success = await copyText(command);
+
+  document.getElementById("copyStatus").textContent = success
+    ? "Command copied."
+    : "Copy failed — select the command manually.";
 });
 
-elements.reset.addEventListener("click", () => {
-  elements.x.value = DEFAULTS.x;
-  elements.y.value = DEFAULTS.y;
-  elements.z.value = DEFAULTS.z;
+// Copy coordinate table.
+document.getElementById("copyTable").addEventListener("click", async () => {
+  if (!latest) return;
 
-  calculate();
-  showToast("Coordinates reset.");
+  const d = latest;
+
+  const text = [
+    "Border\tX Coordinate\tZ Coordinate",
+    `North\t${d.startX}\t${d.startZ}`,
+    `South\t${d.startX}\t${d.endZ}`,
+    `West\t${d.startX}\t${d.startZ}`,
+    `East\t${d.endX}\t${d.startZ}`,
+    `Center\t${d.centerX}\t${d.centerZ}`
+  ].join("\n");
+
+  const success = await copyText(text);
+
+  document.getElementById("copyStatus").textContent = success
+    ? "Coordinates copied."
+    : "Copy failed.";
 });
-
-document.querySelectorAll("[data-copy]").forEach(button => {
-  button.addEventListener("click", () => {
-    const id = button.dataset.copy;
-    const target = document.getElementById(id);
-
-    if (target) {
-      copyText(target.textContent.trim(), "Copied to clipboard.");
-    }
-  });
-});
-
-elements.copyCommand.addEventListener("click", () => {
-  if (!currentResult) return;
-
-  copyText(
-    createFillCommand(currentResult),
-    "Highlight command copied."
-  );
-});
-
-// Calculate automatically when an input changes.
-[elements.x, elements.y, elements.z].forEach(input => {
-  input.addEventListener("input", () => {
-    if (input.value.trim() === "") {
-      elements.error.textContent = "Enter a coordinate.";
-      return;
-    }
-
-    calculate();
-  });
-});
-
-// Initial state.
-calculate();
