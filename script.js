@@ -104,7 +104,7 @@ function calculate(event) {
 
       cell.className = "cell";
 
-      const playerRow = 15 - data.localZ;
+      const playerRow = data.localZ;
       const playerCol = data.localX;
 
       if (row === playerRow && col === playerCol) {
